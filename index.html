@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Divine Beauty | Premium Booking System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --gold: #d4af37;
+            --gold-light: #f1d592;
+            --obsidian: #0a0a0a;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #e0e0e0;
+            --text-muted: #888;
+            --ease: cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        /* --- Base & Scrollbar --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 10px; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--obsidian);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 100px; /* Space for sticky CTA */
+        }
+
+        /* --- Header --- */
+        header { text-align: center; padding: 4rem 1.5rem 2rem; }
+        .salon-name { 
+            font-family: 'Playfair Display', serif; 
+            font-size: 2.2rem; 
+            background: linear-gradient(to right, #d4af37, #f1d592);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .tagline { font-family: 'Cinzel', serif; font-size: 0.7rem; color: var(--gold); letter-spacing: 4px; text-transform: uppercase; margin-top: 5px; }
+
+        main { max-width: 600px; margin: 0 auto; padding: 0 15px; }
+
+        /* --- Category UI --- */
+        .category { 
+            margin-bottom: 1rem; 
+            background: var(--glass); 
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            overflow: hidden;
+            transition: 0.3s var(--ease);
+        }
+
+        .category-header {
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            background: linear-gradient(to right, rgba(212,175,55,0.05), transparent);
+        }
+
+        .category-title { font-family: 'Cinzel', serif; font-size: 1rem; letter-spacing: 1px; }
+        .chevron { transition: 0.3s; color: var(--gold); }
+        .category.active .chevron { transform: rotate(180deg); }
+
+        .category-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s var(--ease);
+        }
+
+        /* --- Service Items (Checkbox Logic) --- */
+        .service-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--glass-border);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .service-item:hover { background: rgba(255,255,255,0.02); }
+        
+        .custom-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--gold);
+            border-radius: 4px;
+            margin-right: 15px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .service-item.selected .custom-checkbox { background: var(--gold); }
+        .service-item.selected .custom-checkbox::after {
+            content: '✓';
+            position: absolute;
+            color: var(--obsidian);
+            font-size: 14px;
+            font-weight: bold;
+            left: 3px;
+            top: -2px;
+        }
+
+        .service-info { flex-grow: 1; }
+        .service-name { font-size: 0.95rem; display: block; }
+        .service-price { color: var(--gold-light); font-weight: 600; font-size: 0.9rem; }
+        .badge { font-size: 0.6rem; background: var(--gold); color: #000; padding: 2px 6px; border-radius: 4px; margin-left: 5px; font-weight: 700; }
+
+        /* --- Floating Booking Bar --- */
+        .booking-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(15px);
+            border-top: 1px solid var(--gold);
+            padding: 1.2rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            transform: translateY(100%);
+            transition: 0.5s var(--ease);
+        }
+
+        .booking-bar.visible { transform: translateY(0); }
+
+        .btn-primary {
+            background: var(--gold);
+            color: var(--obsidian);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        /* --- Appointment Drawer (Modal) --- */
+        .drawer-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            display: none;
+            opacity: 0;
+            transition: 0.3s;
+        }
+
+        .drawer {
+            position: fixed;
+            bottom: -100%;
+            left: 0;
+            width: 100%;
+            background: #141414;
+            border-radius: 25px 25px 0 0;
+            padding: 2rem 1.5rem;
+            z-index: 1001;
+            transition: 0.5s var(--ease);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .drawer.open { bottom: 0; }
+        .drawer-title { font-family: 'Cinzel', serif; color: var(--gold); margin-bottom: 1.5rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px; }
+
+        .form-group { margin-bottom: 1.5rem; }
+        .form-label { display: block; color: var(--text-muted); font-size: 0.8rem; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        input[type="text"], select {
+            width: 100%;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            padding: 12px;
+            color: #fff;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .selectable-btn {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.2s;
+        }
+        .selectable-btn.selected { border-color: var(--gold); background: rgba(212,175,55,0.1); color: var(--gold); }
+
+        .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+        .whatsapp-btn {
+            width: 100%;
+            background: #25d366;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 2rem;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 class="salon-name">Divine Beauty</h1>
+        <p class="tagline">unisex salon</p>
+    </header>
+
+    <main id="menu-container">
+        <section class="category" id="cat-hair">
+            <div class="category-header" onclick="toggleCategory('cat-hair')">
+                <h2 class="category-title">Hair & Styling</h2>
+                <span class="chevron">▼</span>
+            </div>
+            <div class="category-content">
+                <div class="service-item" onclick="toggleService(this, '‘U’ Shape Hair Cut', 100)">
+                    <div class="custom-checkbox"></div>
+                    <div class="service-info">
+                        <span class="service-name">‘U’ Shape Hair Cut</span>
+                        <span class="service-price">₹100</span>
+                    </div>
+                </div>
+                <div class="service-item" onclick="toggleService(this, 'Step Hair Cut', 300)">
+                    <div class="custom-checkbox"></div>
+                    <div class="service-info">
+                        <span class="service-name">Step Hair Cut <span class="badge">Trending</span></span>
+                        <span class="service-price">₹300</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="category" id="cat-treatments">
+            <div class="category-header" onclick="toggleCategory('cat-treatments')">
+                <h2 class="category-title">Treatments & Color</h2>
+                <span class="chevron">▼</span>
+            </div>
+            <div class="category-content">
+                <div class="service-item" onclick="toggleService(this, 'Hair Smoothing', 3500)">
+                    <div class="custom-checkbox"></div>
+                    <div class="service-info">
+                        <span class="service-name">Hair Smoothing</span>
+                        <span class="service-price">₹3,500</span>
+                    </div>
+                </div>
+                <div class="service-item" onclick="toggleService(this, 'Hair Spa (L’Oréal)', 800)">
+                    <div class="custom-checkbox"></div>
+                    <div class="service-info">
+                        <span class="service-name">Hair Spa (L’Oréal)</span>
+                        <span class="service-price">₹800</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="category" id="cat-facial">
+            <div class="category-header" onclick="toggleCategory('cat-facial')">
+                <h2 class="category-title">Facial & Skin</h2>
+                <span class="chevron">▼</span>
+            </div>
+            <div class="category-content">
+                <div class="service-item" onclick="toggleService(this, 'Facial (Shahnaz Power)', 800)">
+                    <div class="custom-checkbox"></div>
+                    <div class="service-info">
+                        <span class="service-name">Facial (Shahnaz Power) <span class="badge">Top Pick</span></span>
+                        <span class="service-price">₹800</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        </main>
+
+    <div class="booking-bar" id="bookingBar">
+        <div>
+            <span id="selectedCount" style="color:var(--gold); font-weight:700;">0</span> Services Selected
+            <div id="totalPrice" style="font-size: 0.8rem; color: var(--text-muted);">Total: ₹0</div>
+        </div>
+        <button class="btn-primary" onclick="openDrawer()">Continue</button>
+    </div>
+
+    <div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
+    <div class="drawer" id="bookingDrawer">
+        <h2 class="drawer-title">Booking Details</h2>
+        
+        <div class="form-group">
+            <label class="form-label">When would you like to come?</label>
+            <div class="btn-grid">
+                <div class="selectable-btn date-btn selected" onclick="selectDate(this, 'Today')">Today</div>
+                <div class="selectable-btn date-btn" onclick="selectDate(this, 'Tomorrow')">Tomorrow</div>
+            </div>
+            <input type="text" id="customDate" placeholder="Or enter specific date (e.g. 15th Feb)" style="margin-top:10px;">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Preferred Time Slot</label>
+            <div class="time-grid">
+                <div class="selectable-btn time-btn" onclick="selectTime(this, '10:00 AM')">10 AM</div>
+                <div class="selectable-btn time-btn" onclick="selectTime(this, '12:30 PM')">12:30 PM</div>
+                <div class="selectable-btn time-btn" onclick="selectTime(this, '03:00 PM')">03 PM</div>
+                <div class="selectable-btn time-btn" onclick="selectTime(this, '05:30 PM')">05:30 PM</div>
+                <div class="selectable-btn time-btn" onclick="selectTime(this, '07:00 PM')">07 PM</div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Your Details</label>
+            <input type="text" id="userName" placeholder="Your Name" style="margin-bottom:10px;">
+            <select id="userGender">
+                <option value="Not Specified">Select Gender</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+            </select>
+        </div>
+
+        <div class="form-group" style="display:flex; align-items:center; gap:10px;">
+            <input type="checkbox" id="homeService">
+            <label for="homeService" style="font-size:0.85rem;">Request Home Service (+ Extra Charges)</label>
+        </div>
+
+        <button class="whatsapp-btn" onclick="sendToWhatsApp()">
+            Confirm Appointment on WhatsApp
+        </button>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Divine Beauty Unisex Salon.</p>
+    </footer>
+
+    <script>
+        // --- CONFIGURATION ---
+        const WHATSAPP_NUMBER = "918219928236"; // REPLACE WITH ACTUAL SALON NUMBER
+        const SALON_NAME = "Divine Beauty Unisex Salon";
+
+        // --- STATE MANAGER ---
+        let selectedServices = [];
+        let selectedDay = "Today";
+        let selectedTime = "";
+
+        function toggleCategory(id) {
+            const cat = document.getElementById(id);
+            const content = cat.querySelector('.category-content');
+            cat.classList.toggle('active');
+            content.style.maxHeight = cat.classList.contains('active') ? content.scrollHeight + "px" : null;
+        }
+
+        function toggleService(element, name, price) {
+            element.classList.toggle('selected');
+            const index = selectedServices.findIndex(s => s.name === name);
+            
+            if (index > -1) {
+                selectedServices.splice(index, 1);
+            } else {
+                selectedServices.push({ name, price });
+            }
+
+            updateBookingBar();
+        }
+
+        function updateBookingBar() {
+            const bar = document.getElementById('bookingBar');
+            const count = document.getElementById('selectedCount');
+            const total = document.getElementById('totalPrice');
+            
+            count.innerText = selectedServices.length;
+            const sum = selectedServices.reduce((a, b) => a + b.price, 0);
+            total.innerText = `Total: ₹${sum}`;
+
+            if (selectedServices.length > 0) {
+                bar.classList.add('visible');
+            } else {
+                bar.classList.remove('visible');
+            }
+        }
+
+        function openDrawer() {
+            document.getElementById('overlay').style.display = 'block';
+            setTimeout(() => {
+                document.getElementById('overlay').style.opacity = '1';
+                document.getElementById('bookingDrawer').classList.add('open');
+            }, 10);
+        }
+
+        function closeDrawer() {
+            document.getElementById('bookingDrawer').classList.remove('open');
+            document.getElementById('overlay').style.opacity = '0';
+            setTimeout(() => { document.getElementById('overlay').style.display = 'none'; }, 500);
+        }
+
+        function selectDate(btn, day) {
+            document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedDay = day;
+            document.getElementById('customDate').value = ""; // Clear manual if preset clicked
+        }
+
+        function selectTime(btn, time) {
+            document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedTime = time;
+        }
+
+        function sendToWhatsApp() {
+            const name = document.getElementById('userName').value || "Guest";
+            const gender = document.getElementById('userGender').value;
+            const customDate = document.getElementById('customDate').value;
+            const finalDate = customDate || selectedDay;
+            const homeService = document.getElementById('homeService').checked ? "✅ Yes" : "❌ No";
+
+            if (!selectedTime) {
+                alert("Please select a time slot first!");
+                return;
+            }
+
+            // --- BUILD MESSAGE ---
+            let message = `*🌟 APPOINTMENT REQUEST - ${SALON_NAME}* \n\n`;
+            message += `👤 *Client:* ${name}\n`;
+            message += `🚻 *Gender:* ${gender}\n`;
+            message += `📅 *Date:* ${finalDate}\n`;
+            message += `⏰ *Time:* ${selectedTime}\n`;
+            message += `🏠 *Home Service:* ${homeService}\n\n`;
+            message += `*Selected Services:* \n`;
+            
+            selectedServices.forEach((s, i) => {
+                message += `${i+1}. ${s.name} (₹${s.price})\n`;
+            });
+
+            const totalSum = selectedServices.reduce((a, b) => a + b.price, 0);
+            message += `\n💰 *Estimated Total:* ₹${totalSum}\n\n`;
+            message += `_Please confirm if this slot is available._`;
+
+            const encodedMsg = encodeURIComponent(message);
+            window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMsg}`, '_blank');
+        }
+    </script>
+</body>
+</html>
